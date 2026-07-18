@@ -79,7 +79,11 @@ pub fn main(init: std.process.Init) !void {
 
     var cfg: proxy.Config = .{};
 
-    var it = init.minimal.args.iterate();
+    // initAllocator (not iterate): on Windows/WASI the command line must be
+    // decoded with an allocator, and `iterate()` is a hard @compileError there.
+    // The allocator form is portable and is what lets this run on Windows.
+    var it = try init.minimal.args.iterateAllocator(gpa);
+    defer it.deinit();
     _ = it.skip(); // argv0
     while (it.next()) |a| {
         if (std.mem.eql(u8, a, "-h") or std.mem.eql(u8, a, "--help")) {
